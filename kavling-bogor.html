@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembuatan Kavling - Kota Bogor Tengah</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+
+        #map {
+            height: 600px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+        }
+
+        .control-panel {
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .plot-list {
+            margin-top: 20px;
+        }
+
+        .plot-list h3 {
+            color: #333;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .plot-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .plot-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .plot-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .plot-area {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .plot-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 12px;
+            width: auto;
+            margin: 0;
+        }
+
+        .status-bar {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .status-info {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .error-message {
+            background: #ffe6e6;
+            color: #d32f2f;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .success-message {
+            background: #e6ffe6;
+            color: #388e3c;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .mode-indicator {
+            background: #667eea;
+            color: white;
+            padding: 8px;
+            border-radius: 5px;
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 5px;
+        }
+
+        .color-option {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .color-option:hover,
+        .color-option.selected {
+            transform: scale(1.2);
+            border-color: #333;
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🗺️ Aplikasi Pembuatan Kavling</h1>
+            <p class="subtitle">Kota Bogor Tengah - Sistem Kavling Non-Overlap</p>
+        </header>
+
+        <div class="main-content">
+            <div id="map"></div>
+
+            <div class="sidebar">
+                <div class="mode-indicator" id="modeIndicator">
+                    Mode: Siap Menggambar
+                </div>
+
+                <div class="control-panel">
+                    <div class="control-group">
+                        <label for="plotName">Nama Kavling:</label>
+                        <input type="text" id="plotName" placeholder="Contoh: Kavling A-01">
+                    </div>
+
+                    <div class="control-group">
+                        <label for="plotColor">Warna Kavling:</label>
+                        <div class="color-picker" id="colorPicker">
+                            <div class="color-option selected" data-color="#667eea" style="background: #667eea;"></div>
+                            <div class="color-option" data-color="#11998e" style="background: #11998e;"></div>
+                            <div class="color-option" data-color="#eb3349" style="background: #eb3349;"></div>
+                            <div class="color-option" data-color="#f45c43" style="background: #f45c43;"></div>
+                            <div class="color-option" data-color="#f093fb" style="background: #f093fb;"></div>
+                            <div class="color-option" data-color="#f5576c" style="background: #f5576c;"></div>
+                            <div class="color-option" data-color="#4facfe" style="background: #4facfe;"></div>
+                            <div class="color-option" data-color="#43e97b" style="background: #43e97b;"></div>
+                            <div class="color-option" data-color="#fa709a" style="background: #fa709a;"></div>
+                            <div class="color-option" data-color="#fee140" style="background: #fee140;"></div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" id="btnDraw" onclick="toggleDrawing()">
+                        ✏️ Mulai Gambar Kavling
+                    </button>
+
+                    <button class="btn btn-success" id="btnSave" onclick="savePlot()" disabled>
+                        💾 Simpan Kavling
+                    </button>
+
+                    <button class="btn btn-secondary" id="btnUndo" onclick="undoLastPoint()">
+                        ↩️ Undo Titik Terakhir
+                    </button>
+
+                    <button class="btn btn-danger" id="btnClear" onclick="clearAll()">
+                        🗑️ Hapus Semua Kavling
+                    </button>
+
+                    <button class="btn btn-secondary" onclick="exportData()">
+                        📤 Export Data (JSON)
+                    </button>
+                </div>
+
+                <div class="error-message" id="errorMessage"></div>
+                <div class="success-message" id="successMessage"></div>
+
+                <div class="status-bar">
+                    <div class="status-info">📊 Statistik:</div>
+                    <div id="statsInfo">Total Kavling: 0</div>
+                    <div id="areaInfo">Total Luas: 0 m²</div>
+                </div>
+
+                <div class="plot-list">
+                    <h3>📋 Daftar Kavling</h3>
+                    <div id="plotListContainer">
+                        <p style="color: #999; text-align: center;">Belum ada kavling</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inisialisasi peta dengan koordinat Bogor Tengah
+        const map = L.map('map').setView([-6.5971, 106.8060], 15);
+
+        // Tambahkan layer OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Variabel global
+        let isDrawing = false;
+        let currentPoints = [];
+        let currentPolygon = null;
+        let plots = [];
+        let selectedColor = '#667eea';
+        let plotCounter = 1;
+
+        // Polygon sementara untuk preview
+        let tempPolygon = null;
+
+        // Event listener untuk klik pada peta
+        map.on('click', function(e) {
+            if (!isDrawing) return;
+
+            const latlng = e.latlng;
+            currentPoints.push(latlng);
+
+            // Update polygon sementara
+            if (tempPolygon) {
+                map.removeLayer(tempPolygon);
+            }
+
+            if (currentPoints.length >= 3) {
+                tempPolygon = L.polygon(currentPoints, {
+                    color: selectedColor,
+                    fillColor: selectedColor,
+                    fillOpacity: 0.5,
+                    weight: 2
+                }).addTo(map);
+            } else if (currentPoints.length > 0) {
+                // Tampilkan marker untuk setiap titik
+                L.circleMarker(latlng, {
+                    radius: 6,
+                    fillColor: selectedColor,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(map);
+            }
+
+            // Enable tombol save jika sudah ada minimal 3 titik
+            document.getElementById('btnSave').disabled = currentPoints.length < 3;
+            
+            updateModeIndicator();
+        });
+
+        // Fungsi toggle drawing mode
+        function toggleDrawing() {
+            isDrawing = !isDrawing;
+            
+            if (isDrawing) {
+                currentPoints = [];
+                if (tempPolygon) {
+                    map.removeLayer(tempPolygon);
+                    tempPolygon = null;
+                }
+                document.getElementById('btnDraw').textContent = '❌ Batal Menggambar';
+                document.getElementById('btnDraw').classList.remove('btn-primary');
+                document.getElementById('btnDraw').classList.add('btn-danger');
+                map.getContainer().style.cursor = 'crosshair';
+            } else {
+                cancelDrawing();
+            }
+            
+            updateModeIndicator();
+        }
+
+        // Fungsi cancel drawing
+        function cancelDrawing() {
+            isDrawing = false;
+            currentPoints = [];
+            
+            if (tempPolygon) {
+                map.removeLayer(tempPolygon);
+                tempPolygon = null;
+            }
+            
+            // Hapus semua marker sementara
+            map.eachLayer(function(layer) {
+                if (layer instanceof L.CircleMarker && !layer.plotId) {
+                    map.removeLayer(layer);
+                }
+            });
+            
+            document.getElementById('btnDraw').textContent = '✏️ Mulai Gambar Kavling';
+            document.getElementById('btnDraw').classList.remove('btn-danger');
+            document.getElementById('btnDraw').classList.add('btn-primary');
+            document.getElementById('btnSave').disabled = true;
+            map.getContainer().style.cursor = '';
+            updateModeIndicator();
+        }
+
+        // Fungsi undo titik terakhir
+        function undoLastPoint() {
+            if (currentPoints.length === 0) return;
+
+            currentPoints.pop();
+
+            if (tempPolygon) {
+                map.removeLayer(tempPolygon);
+                tempPolygon = null;
+            }
+
+            if (currentPoints.length >= 3) {
+                tempPolygon = L.polygon(currentPoints, {
+                    color: selectedColor,
+                    fillColor: selectedColor,
+                    fillOpacity: 0.5,
+                    weight: 2
+                }).addTo(map);
+            }
+
+            // Redraw markers
+            map.eachLayer(function(layer) {
+                if (layer instanceof L.CircleMarker && !layer.plotId) {
+                    map.removeLayer(layer);
+                }
+            });
+
+            currentPoints.forEach(point => {
+                L.circleMarker(point, {
+                    radius: 6,
+                    fillColor: selectedColor,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(map);
+            });
+
+            document.getElementById('btnSave').disabled = currentPoints.length < 3;
+        }
+
+        // Fungsi cek overlap antara dua polygon
+        function checkOverlap(newPoints, existingPlots) {
+            const newPoly = turf.polygon([newPoints.map(p => [p.lng, p.lat])]);
+            
+            for (let plot of existingPlots) {
+                const existingPoly = turf.polygon([plot.coordinates.map(p => [p.lng, p.lat])]);
+                
+                if (turf.booleanOverlap(newPoly, existingPoly) || turf.booleanContains(newPoly, existingPoly) || turf.booleanContains(existingPoly, newPoly)) {
+                    return { overlap: true, plotName: plot.name };
+                }
+            }
+            
+            return { overlap: false };
+        }
+
+        // Fungsi hitung luas polygon (dalam meter persegi)
+        function calculateArea(points) {
+            const poly = turf.polygon([points.map(p => [p.lng, p.lat])]);
+            return turf.area(poly);
+        }
+
+        // Fungsi simpan kavling
+        function savePlot() {
+            if (currentPoints.length < 3) {
+                showError('Kavling harus memiliki minimal 3 titik!');
+                return;
+            }
+
+            const plotName = document.getElementById('plotName').value.trim() || `Kavling ${plotCounter}`;
+            
+            // Cek duplikasi nama
+            if (plots.some(p => p.name === plotName)) {
+                showError('Nama kavling sudah digunakan! Gunakan nama yang berbeda.');
+                return;
+            }
+
+            // Cek overlap dengan kavling lain
+            // Menggunakan implementasi sederhana tanpa turf.js
+            const hasOverlap = checkOverlapSimple(currentPoints, plots);
+            
+            if (hasOverlap) {
+                showError('Kavling baru tumpang tindih dengan kavling existing! Silakan gambar di area yang berbeda.');
+                return;
+            }
+
+            // Hitung luas
+            const area = calculateAreaSimple(currentPoints);
+
+            // Simpan kavling
+            const plot = {
+                id: Date.now(),
+                name: plotName,
+                coordinates: currentPoints,
+                color: selectedColor,
+                area: area,
+                createdAt: new Date().toISOString()
+            };
+
+            plots.push(plot);
+
+            // Buat polygon permanen
+            const polygon = L.polygon(currentPoints, {
+                color: selectedColor,
+                fillColor: selectedColor,
+                fillOpacity: 0.5,
+                weight: 2
+            }).addTo(map);
+
+            // Tambahkan popup
+            polygon.bindPopup(`
+                <strong>${plotName}</strong><br>
+                Luas: ${area.toFixed(2)} m²<br>
+                Dibuat: ${new Date().toLocaleDateString('id-ID')}
+            `);
+
+            // Update UI
+            updatePlotList();
+            updateStats();
+            
+            showSuccess(`Kavling "${plotName}" berhasil disimpan!`);
+            
+            // Reset form
+            cancelDrawing();
+            document.getElementById('plotName').value = '';
+            plotCounter++;
+        }
+
+        // Fungsi cek overlap sederhana (tanpa turf.js)
+        function checkOverlapSimple(newPoints, existingPlots) {
+            // Cek apakah ada titik baru yang berada di dalam polygon existing
+            for (let plot of existingPlots) {
+                for (let point of newPoints) {
+                    if (pointInPolygon(point, plot.coordinates)) {
+                        return true;
+                    }
+                }
+                
+                // Cek edge intersection (sederhana)
+                if (polygonsIntersect(newPoints, plot.coordinates)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Fungsi cek apakah titik berada dalam polygon
+        function pointInPolygon(point, polygon) {
+            const x = point.lng, y = point.lat;
+            let inside = false;
+            
+            for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+                const xi = polygon[i].lng, yi = polygon[i].lat;
+                const xj = polygon[j].lng, yj = polygon[j].lat;
+                
+                const intersect = ((yi > y) !== (yj > y)) &&
+                    (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+                
+                if (intersect) inside = !inside;
+            }
+            
+            return inside;
+        }
+
+        // Fungsi cek apakah dua polygon beririsan (sederhana)
+        function polygonsIntersect(poly1, poly2) {
+            // Cek apakah ada edge yang beririsan
+            for (let i = 0; i < poly1.length; i++) {
+                const p1 = poly1[i];
+                const p2 = poly1[(i + 1) % poly1.length];
+                
+                for (let j = 0; j < poly2.length; j++) {
+                    const p3 = poly2[j];
+                    const p4 = poly2[(j + 1) % poly2.length];
+                    
+                    if (linesIntersect(p1, p2, p3, p4)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Fungsi cek apakah dua garis beririsan
+        function linesIntersect(p1, p2, p3, p4) {
+            const det = (p2.lng - p1.lng) * (p4.lat - p3.lat) - (p4.lng - p3.lng) * (p2.lat - p1.lat);
+            
+            if (det === 0) return false;
+            
+            const lambda = ((p4.lat - p3.lat) * (p4.lng - p1.lng) + (p3.lng - p4.lng) * (p4.lat - p1.lat)) / det;
+            const gamma = ((p1.lat - p2.lat) * (p4.lng - p1.lng) + (p2.lng - p1.lng) * (p4.lat - p1.lat)) / det;
+            
+            return (0 < lambda && lambda < 1) && (0 < gamma && gamma < 1);
+        }
+
+        // Fungsi hitung luas sederhana (Shoelace formula)
+        function calculateAreaSimple(points) {
+            let area = 0;
+            const R = 6378137; // Earth radius in meters
+            
+            for (let i = 0; i < points.length; i++) {
+                const j = (i + 1) % points.length;
+                const p1 = points[i];
+                const p2 = points[j];
+                
+                area += (p2.lng - p1.lng) * (2 * Math.sin((p1.lat + p2.lat) * Math.PI / 360));
+            }
+            
+            area = Math.abs(area) * R * R * Math.PI / 360;
+            return area;
+        }
+
+        // Fungsi update daftar kavling
+        function updatePlotList() {
+            const container = document.getElementById('plotListContainer');
+            
+            if (plots.length === 0) {
+                container.innerHTML = '<p style="color: #999; text-align: center;">Belum ada kavling</p>';
+                return;
+            }
+
+            container.innerHTML = plots.map(plot => `
+                <div class="plot-item">
+                    <div class="plot-item-header">
+                        <span class="plot-name">${plot.name}</span>
+                        <div class="plot-actions">
+                            <button class="btn btn-small btn-danger" onclick="deletePlot(${plot.id})">🗑️</button>
+                        </div>
+                    </div>
+                    <div class="plot-area">Luas: ${plot.area.toFixed(2)} m²</div>
+                    <div style="font-size: 11px; color: #999; margin-top: 5px;">
+                        Titik: ${plot.coordinates.length}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Fungsi update statistik
+        function updateStats() {
+            const totalArea = plots.reduce((sum, plot) => sum + plot.area, 0);
+            document.getElementById('statsInfo').textContent = `Total Kavling: ${plots.length}`;
+            document.getElementById('areaInfo').textContent = `Total Luas: ${totalArea.toFixed(2)} m²`;
+        }
+
+        // Fungsi hapus kavling
+        function deletePlot(id) {
+            if (!confirm('Yakin ingin menghapus kavling ini?')) return;
+
+            const plotIndex = plots.findIndex(p => p.id === id);
+            if (plotIndex === -1) return;
+
+            const plot = plots[plotIndex];
+            
+            // Hapus dari array
+            plots.splice(plotIndex, 1);
+            
+            // Hapus dari map
+            map.eachLayer(function(layer) {
+                if (layer instanceof L.Polygon) {
+                    const bounds = layer.getBounds();
+                    const center = bounds.getCenter();
+                    
+                    // Cek apakah polygon ini yang akan dihapus (berdasarkan posisi)
+                    let match = false;
+                    plot.coordinates.forEach(coord => {
+                        if (Math.abs(coord.lat - center.lat) < 0.001 && Math.abs(coord.lng - center.lng) < 0.001) {
+                            match = true;
+                        }
+                    });
+                    
+                    if (match) {
+                        map.removeLayer(layer);
+                    }
+                }
+            });
+
+            updatePlotList();
+            updateStats();
+            showSuccess('Kavling berhasil dihapus!');
+        }
+
+        // Fungsi clear semua kavling
+        function clearAll() {
+            if (!confirm('Yakin ingin menghapus SEMUA kavling?')) return;
+
+            plots = [];
+            
+            map.eachLayer(function(layer) {
+                if (layer instanceof L.Polygon || layer instanceof L.CircleMarker) {
+                    map.removeLayer(layer);
+                }
+            });
+
+            updatePlotList();
+            updateStats();
+            showSuccess('Semua kavling berhasil dihapus!');
+        }
+
+        // Fungsi export data
+        function exportData() {
+            if (plots.length === 0) {
+                showError('Tidak ada data kavling untuk diekspor!');
+                return;
+            }
+
+            const data = {
+                exportedAt: new Date().toISOString(),
+                location: 'Bogor Tengah',
+                totalPlots: plots.length,
+                totalArea: plots.reduce((sum, plot) => sum + plot.area, 0),
+                plots: plots
+            };
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `kavling-bogor-tengah-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showSuccess('Data berhasil diekspor!');
+        }
+
+        // Fungsi update mode indicator
+        function updateModeIndicator() {
+            const indicator = document.getElementById('modeIndicator');
+            
+            if (!isDrawing) {
+                indicator.textContent = 'Mode: Siap Menggambar';
+                indicator.style.background = '#667eea';
+            } else {
+                indicator.textContent = `Mode: Menggambar (${currentPoints.length} titik)`;
+                indicator.style.background = '#f45c43';
+            }
+        }
+
+        // Fungsi show error
+        function showError(message) {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+            
+            setTimeout(() => {
+                errorEl.style.display = 'none';
+            }, 5000);
+        }
+
+        // Fungsi show success
+        function showSuccess(message) {
+            const successEl = document.getElementById('successMessage');
+            successEl.textContent = message;
+            successEl.style.display = 'block';
+            
+            setTimeout(() => {
+                successEl.style.display = 'none';
+            }, 3000);
+        }
+
+        // Event listener untuk color picker
+        document.getElementById('colorPicker').addEventListener('click', function(e) {
+            if (e.target.classList.contains('color-option')) {
+                document.querySelectorAll('.color-option').forEach(opt => opt.classList.remove('selected'));
+                e.target.classList.add('selected');
+                selectedColor = e.target.getAttribute('data-color');
+            }
+        });
+
+        // Tambahkan batas area Bogor Tengah (optional visual guide)
+        const bogorTengahBounds = [
+            [-6.5850, 106.7950],
+            [-6.5850, 106.8200],
+            [-6.6100, 106.8200],
+            [-6.6100, 106.7950]
+        ];
+
+        L.rectangle(bogorTengahBounds, {
+            color: '#666',
+            weight: 1,
+            dashArray: '5, 10',
+            fill: false
+        }).addTo(map).bindPopup('Area Bogor Tengah');
+
+        // Zoom ke area Bogor Tengah
+        map.fitBounds(bogorTengahBounds);
+
+        console.log('Aplikasi Kavling Bogor Tengah siap digunakan!');
+    </script>
+</body>
+</html>
