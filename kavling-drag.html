@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kavling Drag and Drop</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .area {
+            background-color: #e8f5e9;
+            border: 2px dashed #4caf50;
+            border-radius: 8px;
+            min-height: 600px;
+            position: relative;
+            padding: 20px;
+        }
+
+        .kavling {
+            width: 150px;
+            height: 100px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 3px solid #5a67d8;
+            border-radius: 8px;
+            position: absolute;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            user-select: none;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .kavling:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .kavling.dragging {
+            cursor: grabbing;
+            opacity: 0.8;
+            transform: scale(1.1);
+            z-index: 1000;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .kavling-info {
+            position: absolute;
+            bottom: 10px;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .instructions {
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .instructions h3 {
+            margin-bottom: 10px;
+            color: #5a67d8;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 5px;
+            color: #666;
+        }
+
+        .reset-btn {
+            display: block;
+            margin: 20px auto;
+            padding: 12px 30px;
+            background-color: #f44336;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .reset-btn:hover {
+            background-color: #d32f2f;
+        }
+
+        .coordinates {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background-color: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏗️ Kavling Drag and Drop</h1>
+        
+        <div class="instructions">
+            <h3>Cara Menggunakan:</h3>
+            <ul>
+                <li>Klik dan tahan pada kavling untuk memulai drag</li>
+                <li>Geser kavling ke posisi yang diinginkan</li>
+                <li>Lepaskan klik untuk menempatkan kavling</li>
+                <li>Kavling dapat dipindahkan ke mana saja dalam area hijau</li>
+            </ul>
+        </div>
+
+        <div class="area" id="area">
+            <div class="kavling" data-id="A1" style="left: 50px; top: 50px;">
+                A1
+                <span class="kavling-info">100 m²</span>
+            </div>
+            <div class="kavling" data-id="A2" style="left: 250px; top: 50px;">
+                A2
+                <span class="kavling-info">120 m²</span>
+            </div>
+            <div class="kavling" data-id="A3" style="left: 450px; top: 50px;">
+                A3
+                <span class="kavling-info">150 m²</span>
+            </div>
+            <div class="kavling" data-id="B1" style="left: 50px; top: 200px;">
+                B1
+                <span class="kavling-info">100 m²</span>
+            </div>
+            <div class="kavling" data-id="B2" style="left: 250px; top: 200px;">
+                B2
+                <span class="kavling-info">120 m²</span>
+            </div>
+            <div class="kavling" data-id="B3" style="left: 450px; top: 200px;">
+                B3
+                <span class="kavling-info">150 m²</span>
+            </div>
+        </div>
+
+        <button class="reset-btn" onclick="resetPositions()">🔄 Reset Posisi</button>
+    </div>
+
+    <div class="coordinates" id="coordinates">
+        X: 0 | Y: 0
+    </div>
+
+    <script>
+        let draggedElement = null;
+        let offsetX = 0;
+        let offsetY = 0;
+        const area = document.getElementById('area');
+        const coordinatesDisplay = document.getElementById('coordinates');
+
+        // Simpan posisi awal untuk reset
+        const initialPositions = {};
+
+        // Inisialisasi posisi awal
+        document.querySelectorAll('.kavling').forEach(kavling => {
+            const id = kavling.getAttribute('data-id');
+            initialPositions[id] = {
+                left: kavling.style.left,
+                top: kavling.style.top
+            };
+        });
+
+        // Event listeners untuk setiap kavling
+        document.querySelectorAll('.kavling').forEach(kavling => {
+            kavling.addEventListener('mousedown', startDrag);
+        });
+
+        function startDrag(e) {
+            draggedElement = e.target.closest('.kavling');
+            
+            if (!draggedElement) return;
+
+            // Tambahkan kelas dragging
+            draggedElement.classList.add('dragging');
+
+            // Hitung offset dari posisi mouse ke sudut kiri atas elemen
+            const rect = draggedElement.getBoundingClientRect();
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+
+            // Prevent text selection
+            e.preventDefault();
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            if (!draggedElement) return;
+
+            // Update koordinat display
+            updateCoordinates(e.clientX, e.clientY);
+
+            // Hitung posisi baru relatif terhadap area
+            const areaRect = area.getBoundingClientRect();
+            let newX = e.clientX - areaRect.left - offsetX;
+            let newY = e.clientY - areaRect.top - offsetY;
+
+            // Batasi agar tidak keluar dari area
+            const maxLeft = area.clientWidth - draggedElement.clientWidth;
+            const maxTop = area.clientHeight - draggedElement.clientHeight;
+
+            newX = Math.max(0, Math.min(newX, maxLeft));
+            newY = Math.max(0, Math.min(newY, maxTop));
+
+            // Terapkan posisi baru
+            draggedElement.style.left = newX + 'px';
+            draggedElement.style.top = newY + 'px';
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (draggedElement) {
+                // Hapus kelas dragging
+                draggedElement.classList.remove('dragging');
+                draggedElement = null;
+            }
+        });
+
+        function updateCoordinates(x, y) {
+            coordinatesDisplay.textContent = `X: ${x} | Y: ${y}`;
+        }
+
+        function resetPositions() {
+            document.querySelectorAll('.kavling').forEach(kavling => {
+                const id = kavling.getAttribute('data-id');
+                if (initialPositions[id]) {
+                    kavling.style.left = initialPositions[id].left;
+                    kavling.style.top = initialPositions[id].top;
+                }
+            });
+        }
+
+        // Support untuk touch devices
+        document.querySelectorAll('.kavling').forEach(kavling => {
+            kavling.addEventListener('touchstart', handleTouchStart, { passive: false });
+        });
+
+        function handleTouchStart(e) {
+            draggedElement = e.target.closest('.kavling');
+            
+            if (!draggedElement) return;
+
+            draggedElement.classList.add('dragging');
+
+            const touch = e.touches[0];
+            const rect = draggedElement.getBoundingClientRect();
+            offsetX = touch.clientX - rect.left;
+            offsetY = touch.clientY - rect.top;
+
+            e.preventDefault();
+        }
+
+        document.addEventListener('touchmove', (e) => {
+            if (!draggedElement) return;
+
+            const touch = e.touches[0];
+            const areaRect = area.getBoundingClientRect();
+            let newX = touch.clientX - areaRect.left - offsetX;
+            let newY = touch.clientY - areaRect.top - offsetY;
+
+            const maxLeft = area.clientWidth - draggedElement.clientWidth;
+            const maxTop = area.clientHeight - draggedElement.clientHeight;
+
+            newX = Math.max(0, Math.min(newX, maxLeft));
+            newY = Math.max(0, Math.min(newY, maxTop));
+
+            draggedElement.style.left = newX + 'px';
+            draggedElement.style.top = newY + 'px';
+
+            updateCoordinates(touch.clientX, touch.clientY);
+            e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('touchend', () => {
+            if (draggedElement) {
+                draggedElement.classList.remove('dragging');
+                draggedElement = null;
+            }
+        });
+    </script>
+</body>
+</html>
